@@ -21,7 +21,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 
 
-@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+		webEnvironment = WebEnvironment.RANDOM_PORT,
+		// Cassandra is on the test classpath for CassandraIntegrationTest; this test has no Cassandra to connect to
+		properties = "spring.autoconfigure.exclude=org.springframework.boot.cassandra.autoconfigure.CassandraAutoConfiguration")
 @ExtendWith(NettyLeakDetectorExtension.class)
 class ApplicationTests {
 

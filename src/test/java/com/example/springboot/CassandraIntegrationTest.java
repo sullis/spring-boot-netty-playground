@@ -1,0 +1,85 @@
+package com.example.springboot;
+
+import java.util.List;
+import java.util.UUID;
+
+import com.datastax.oss.driver.api.core.CqlSession;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.data.cassandra.core.CassandraTemplate;
+import org.springframework.data.cassandra.core.mapping.PrimaryKey;
+import org.springframework.data.cassandra.core.mapping.Table;
+import org.testcontainers.cassandra.CassandraContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest(
+		webEnvironment = SpringBootTest.WebEnvironment.NONE,
+		properties = "spring.cassandra.keyspace-name=playground")
+@Testcontainers
+class CassandraIntegrationTest {
+
+	@Container
+	@ServiceConnection
+	static CassandraContainer cassandra = new CassandraContainer("cassandra:5.0.9")
+			.withInitScript("cassandra/init.cql");
+
+	@Autowired
+	private CqlSession session;
+
+	@Autowired
+	private CassandraTemplate cassandraTemplate;
+
+	@BeforeEach
+	void truncateGreetings() {
+		cassandraTemplate.truncate(Greeting.class);
+	}
+
+	@Test
+	void sessionIsConnectedToPlaygroundKeyspace() {
+		assertThat(session.getKeyspace())
+				.hasValueSatisfying(keyspace -> assertThat(keyspace.asInternal()).isEqualTo("playground"));
+		String releaseVersion = session.execute("SELECT release_version FROM system.local")
+				.one()
+				.getString("release_version");
+		assertThat(releaseVersion).isEqualTo("5.0.9");
+	}
+
+	@Test
+	void insertAndSelectGreeting() {
+		Greeting greeting = new Greeting(UUID.randomUUID(), "Hello Cassandra");
+
+		cassandraTemplate.insert(greeting);
+
+		assertThat(cassandraTemplate.selectOneById(greeting.id(), Greeting.class))
+				.isNotNull()
+				.isEqualTo(greeting);
+		assertThat(cassandraTemplate.count(Greeting.class)).isEqualTo(1);
+	}
+
+	@Test
+	void insertSeveralGreetingsAndCount() {
+		List<Greeting> greetings = List.of(
+				new Greeting(UUID.randomUUID(), "Hello"),
+				new Greeting(UUID.randomUUID(), "Bonjour"),
+				new Greeting(UUID.randomUUID(), "Hola"),
+				new Greeting(UUID.randomUUID(), "Ciao"),
+				new Greeting(UUID.randomUUID(), "Hallo"));
+
+		greetings.forEach(cassandraTemplate::insert);
+
+		assertThat(cassandraTemplate.count(Greeting.class)).isEqualTo(greetings.size());
+		assertThat(cassandraTemplate.select("SELECT * FROM greetings", Greeting.class))
+				.containsExactlyInAnyOrderElementsOf(greetings);
+	}
+
+	@Table("greetings")
+	record Greeting(@PrimaryKey UUID id, String message) {
+	}
+
+}
