@@ -25,4 +25,4 @@ jobs:
         distribution: 'temurin'
         cache: 'maven'
     - name: Build
-      run: mvn --no-transfer-progress -B clean test
+      run: ./mvnw --no-transfer-progress -B clean verify
