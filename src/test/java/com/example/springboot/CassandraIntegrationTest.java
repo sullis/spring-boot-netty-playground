@@ -24,9 +24,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Testcontainers
 class CassandraIntegrationTest {
 
+	private static final String CASSANDRA_VERSION = "5.0.9";
+
 	@Container
 	@ServiceConnection
-	static CassandraContainer cassandra = new CassandraContainer("cassandra:5.0.9")
+	static CassandraContainer cassandra = new CassandraContainer("cassandra:" + CASSANDRA_VERSION)
 			.withInitScript("cassandra/init.cql");
 
 	@Autowired
@@ -47,7 +49,7 @@ class CassandraIntegrationTest {
 		String releaseVersion = session.execute("SELECT release_version FROM system.local")
 				.one()
 				.getString("release_version");
-		assertThat(releaseVersion).isEqualTo("5.0.9");
+		assertThat(releaseVersion).isEqualTo(CASSANDRA_VERSION);
 	}
 
 	@Test
