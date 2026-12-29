@@ -55,7 +55,7 @@ class CassandraIntegrationTest {
 
 	@Test
 	void insertAndSelectGreeting() {
-		Greeting greeting = new Greeting(UUID.randomUUID(), "Hello Cassandra");
+		Greeting greeting = new Greeting(newId(), "Hello Cassandra");
 
 		cassandraTemplate.insert(greeting);
 
@@ -67,19 +67,20 @@ class CassandraIntegrationTest {
 
 	@Test
 	void insertedGreetingIsStoredInGreetingsTable() {
-		Greeting greeting = new Greeting(UUID.randomUUID(), "Hello CQL");
+		Greeting greeting = new Greeting(newId(), "Hello CQL");
 
 		cassandraTemplate.insert(greeting);
 
 		Row row = session.execute("SELECT id, message FROM greetings WHERE id = ?", greeting.id()).one();
 		assertThat(row).isNotNull();
 		assertThat(row.getUuid("id")).isEqualTo(greeting.id());
+		assertThat(row.getUuid("id").version()).isEqualTo(7);
 		assertThat(row.getString("message")).isEqualTo("Hello CQL");
 	}
 
 	@Test
 	void insertWithExistingIdOverwritesRow() {
-		UUID id = UUID.randomUUID();
+		UUID id = newId();
 
 		cassandraTemplate.insert(new Greeting(id, "first"));
 		cassandraTemplate.insert(new Greeting(id, "second"));
@@ -92,17 +93,21 @@ class CassandraIntegrationTest {
 	@Test
 	void insertSeveralGreetingsAndCount() {
 		List<Greeting> greetings = List.of(
-				new Greeting(UUID.randomUUID(), "Hello"),
-				new Greeting(UUID.randomUUID(), "Bonjour"),
-				new Greeting(UUID.randomUUID(), "Hola"),
-				new Greeting(UUID.randomUUID(), "Ciao"),
-				new Greeting(UUID.randomUUID(), "Hallo"));
+				new Greeting(newId(), "Hello"),
+				new Greeting(newId(), "Bonjour"),
+				new Greeting(newId(), "Hola"),
+				new Greeting(newId(), "Ciao"),
+				new Greeting(newId(), "Hallo"));
 
 		greetings.forEach(cassandraTemplate::insert);
 
 		assertThat(cassandraTemplate.count(Greeting.class)).isEqualTo(greetings.size());
 		assertThat(cassandraTemplate.select("SELECT * FROM greetings", Greeting.class))
 				.containsExactlyInAnyOrderElementsOf(greetings);
+	}
+
+	private static UUID newId() {
+		return UUID.ofEpochMillis(System.currentTimeMillis());
 	}
 
 	@Table("greetings")
