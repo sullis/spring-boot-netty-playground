@@ -8,7 +8,7 @@ Spring Data Cassandra against a real Cassandra instance in Docker via Testcontai
 
 | Component | Version |
 |---|---|
-| Java | 21 (see [`.sdkmanrc`](.sdkmanrc)) |
+| Java | 27 (see [`.sdkmanrc`](.sdkmanrc)) |
 | Spring Boot | 4.2.x (`spring-boot-starter-webflux`) |
 | Netty | managed by Spring Boot via `netty-bom` |
 | Apache Cassandra | 5.0.9 (Docker image, tests only) |
@@ -19,7 +19,7 @@ Spring Data Cassandra against a real Cassandra instance in Docker via Testcontai
 
 ## Prerequisites
 
-- **Java 21.** With [SDKMAN!](https://sdkman.io), run `sdk env` in the project directory.
+- **Java 27.** With [SDKMAN!](https://sdkman.io), run `sdk env` in the project directory.
 - **Docker** (or another Testcontainers-compatible container runtime), for the Cassandra
   integration test. The first run pulls the `cassandra:5.0.9` image, which takes a minute
   or two.
