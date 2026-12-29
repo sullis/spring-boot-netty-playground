@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.cql.Row;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,6 +63,30 @@ class CassandraIntegrationTest {
 				.isNotNull()
 				.isEqualTo(greeting);
 		assertThat(cassandraTemplate.count(Greeting.class)).isEqualTo(1);
+	}
+
+	@Test
+	void insertedGreetingIsStoredInGreetingsTable() {
+		Greeting greeting = new Greeting(UUID.randomUUID(), "Hello CQL");
+
+		cassandraTemplate.insert(greeting);
+
+		Row row = session.execute("SELECT id, message FROM greetings WHERE id = ?", greeting.id()).one();
+		assertThat(row).isNotNull();
+		assertThat(row.getUuid("id")).isEqualTo(greeting.id());
+		assertThat(row.getString("message")).isEqualTo("Hello CQL");
+	}
+
+	@Test
+	void insertWithExistingIdOverwritesRow() {
+		UUID id = UUID.randomUUID();
+
+		cassandraTemplate.insert(new Greeting(id, "first"));
+		cassandraTemplate.insert(new Greeting(id, "second"));
+
+		assertThat(cassandraTemplate.count(Greeting.class)).isEqualTo(1);
+		assertThat(cassandraTemplate.selectOneById(id, Greeting.class))
+				.isEqualTo(new Greeting(id, "second"));
 	}
 
 	@Test
