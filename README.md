@@ -20,6 +20,9 @@ Spring Data Cassandra against a real Cassandra instance in Docker via Testcontai
 ## Prerequisites
 
 - **Java 27.** With [SDKMAN!](https://sdkman.io), run `sdk env` in the project directory.
+  The tests need JDK 26 or newer because they call `UUID.ofEpochMillis` (UUIDv7), so the
+  build cannot drop back to Java 21 or 25 LTS. JDK 27 is not an LTS release; the project
+  moves to each new JDK as it ships.
 - **Docker** (or another Testcontainers-compatible container runtime), for the Cassandra
   integration test. The first run pulls the `cassandra:5.0.9` image, which takes a minute
   or two.
@@ -62,6 +65,12 @@ runs Spring Data Cassandra against a real Apache Cassandra 5.0.9 instance:
   starts and creates the `playground` keyspace and the `playground.greetings` table.
 - The tests use `CassandraTemplate` to insert and read `Greeting` rows (`java.util.UUID` id,
   text message) and assert the results with AssertJ. The table is truncated before each test.
+- Ids are UUIDv7, created with `UUID.ofEpochMillis` (JDK 26+), and stored in a plain `uuid`
+  column. One test checks that the stored id is version 7.
+- One test reads the row back with plain CQL through `CqlSession`, so the stored column values
+  are checked independently of the `CassandraTemplate` mapping.
+- One test inserts the same id twice and checks that the second insert overwrites the row
+  (Cassandra inserts are upserts).
 
 Notes:
 
@@ -71,8 +80,3 @@ Notes:
 - `testcontainers-cassandra` depends on the legacy DataStax 3.x driver
   (`com.datastax.cassandra`). It is excluded in `pom.xml`, so only the Apache Cassandra Java
   driver 4.x is on the classpath. That driver keeps the `com.datastax.oss.driver` package names.
-
-## OpenRewrite
-
-The [OpenRewrite Spring Boot 4 recipes](https://docs.openrewrite.org/recipes/java/spring/boot4)
-automate migrating a Spring Boot 3.x project to Spring Boot 4.
