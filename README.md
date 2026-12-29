@@ -62,7 +62,7 @@ runs Spring Data Cassandra against a real Apache Cassandra 5.0.9 instance:
 - **`@ServiceConnection`** (from `spring-boot-testcontainers`) points Spring Boot's Cassandra
   auto-configuration at the container, so no contact points or ports are configured by hand.
 - **[`cassandra/init.cql`](src/test/resources/cassandra/init.cql)** runs when the container
-  starts and creates the `playground` keyspace and the `playground.greetings` table.
+  starts and creates the `playground` keyspace and the `greetings` and `channel_messages` tables.
 - The tests use `CassandraTemplate` to insert and read `Greeting` rows (`java.util.UUID` id,
   text message) and assert the results with AssertJ. The table is truncated before each test.
 - Ids are UUIDv7, created with `UUID.ofEpochMillis` (JDK 26+), and stored in a plain `uuid`
@@ -71,6 +71,11 @@ runs Spring Data Cassandra against a real Apache Cassandra 5.0.9 instance:
   are checked independently of the `CassandraTemplate` mapping.
 - One test inserts the same id twice and checks that the second insert overwrites the row
   (Cassandra inserts are upserts).
+- A second table, `channel_messages`, shows UUIDv7 as a **clustering column**: `channel` is the
+  partition key and `id` is clustered `DESC`, so a channel's messages come back newest first.
+  One test inserts messages in random order and checks they are read newest first; another
+  selects a time slice with `id >= <smallest UUIDv7 for a millisecond>`. Ids are created one
+  millisecond apart, because UUIDv7 ids from the same millisecond have no defined order.
 
 Notes:
 
